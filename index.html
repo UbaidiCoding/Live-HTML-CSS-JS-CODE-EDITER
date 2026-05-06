@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pro Live Code Editor with Templates</title>
+    <style>
+        /* --- Modern CSS Reset --- */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #121212;
+            color: #ffffff;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* --- Top Bar (Templates Menu) --- */
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background-color: #252526;
+            padding: 10px 20px;
+            border-bottom: 1px solid #333;
+        }
+
+        .top-bar .title {
+            font-weight: bold;
+            color: #d4d4d4;
+            letter-spacing: 1px;
+        }
+
+        .template-btns {
+            display: flex;
+            gap: 10px;
+        }
+
+        .template-btns button {
+            background-color: #333333;
+            color: #cccccc;
+            border: 1px solid #555;
+            padding: 6px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: 0.2s ease;
+        }
+
+        .template-btns button:hover {
+            background-color: #444;
+            color: white;
+            border-color: #007acc;
+        }
+
+        .template-btns .clear-btn {
+            background-color: #721c24;
+            border-color: #f5c6cb;
+            color: #f8d7da;
+        }
+        
+        .template-btns .clear-btn:hover {
+            background-color: #dc3545;
+            border-color: #dc3545;
+        }
+
+        /* --- Layout --- */
+        .app-container {
+            display: flex;
+            flex: 1;
+            /* Subtract Top Bar (42px) and Footer (27px) */
+            height: calc(100vh - 69px); 
+        }
+
+        .editor-panel {
+            flex-basis: 50%;
+            display: flex;
+            flex-direction: column;
+            background-color: #1e1e1e;
+            border-right: 2px solid #333;
+        }
+
+        .preview-panel {
+            flex-basis: 50%;
+            background-color: #ffffff;
+        }
+
+        /* --- Editor Boxes --- */
+        .code-box {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            border-bottom: 2px solid #2d2d2d;
+        }
+
+        .code-box:last-child {
+            border-bottom: none;
+        }
+
+        .code-label {
+            background-color: #252526;
+            color: #cccccc;
+            padding: 6px 15px;
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: 1px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        #html-box .code-label { border-top: 2px solid #e34c26; }
+        #css-box .code-label { border-top: 2px solid #264de4; }
+        #js-box .code-label { border-top: 2px solid #f0db4f; }
+
+        textarea {
+            width: 100%;
+            flex: 1;
+            padding: 15px;
+            background-color: #1e1e1e;
+            color: #d4d4d4;
+            font-family: 'Consolas', 'Courier New', monospace;
+            font-size: 14px;
+            line-height: 1.5;
+            border: none;
+            outline: none;
+            resize: none;
+        }
+
+        textarea::-webkit-scrollbar { width: 8px; }
+        textarea::-webkit-scrollbar-track { background: #1e1e1e; }
+        textarea::-webkit-scrollbar-thumb { background: #424242; border-radius: 4px; }
+        textarea::-webkit-scrollbar-thumb:hover { background: #4f4f4f; }
+
+        iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+            background-color: #ffffff;
+        }
+
+        footer {
+            background-color: #007acc; 
+            color: white;
+            text-align: center;
+            padding: 6px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        @media (max-width: 768px) {
+            .app-container { flex-direction: column; }
+            .editor-panel, .preview-panel { flex-basis: 100%; height: 50vh; }
+            .top-bar { flex-direction: column; gap: 10px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- TOP TEMPLATE BAR -->
+    <header class="top-bar">
+        <div class="title">JS Fiddle / Editor</div>
+        <div class="template-btns">
+            <button onclick="loadTemplate('navbar')">Navbar</button>
+            <button onclick="loadTemplate('button')">Neon Button</button>
+            <button onclick="loadTemplate('card')">Profile Card</button>
+            <button class="clear-btn" onclick="loadTemplate('clear')">Clear All</button>
+        </div>
+    </header>
+
+    <div class="app-container">
+        <!-- LEFT PART: Editors -->
+        <div class="editor-panel">
+            <div class="code-box" id="html-box">
+                <div class="code-label">HTML</div>
+                <textarea id="html-input" spellcheck="false" placeholder="Write HTML..."></textarea>
+            </div>
+            
+            <div class="code-box" id="css-box">
+                <div class="code-label">CSS</div>
+                <textarea id="css-input" spellcheck="false" placeholder="Write CSS..."></textarea>
+            </div>
+            
+            <div class="code-box" id="js-box">
+                <div class="code-label">JS</div>
+                <textarea id="js-input" spellcheck="false" placeholder="Write JS..."></textarea>
+            </div>
+        </div>
+
+        <!-- RIGHT PART: Output -->
+        <div class="preview-panel">
+            <iframe id="output-frame"></iframe>
+        </div>
+    </div>
+
+    <footer>
+        &copy; SamiullahSamejo | Ubaidi I Solution | YT: codewithsamiubaidi | GitHub: ubaidicoding
+    </footer>
+
+    <script>
+        // DOM Elements
+        const htmlInput = document.getElementById('html-input');
+        const cssInput = document.getElementById('css-input');
+        const jsInput = document.getElementById('js-input');
+        const outputFrame = document.getElementById('output-frame');
+
+        // --- TEMPLATE DATA ---
+        const templates = {
+            clear: { html: '', css: '', js: '' },
+            
+            navbar: {
+                html: `<nav class="navbar">\n  <div class="logo">MyBrand</div>\n  <ul class="nav-links">\n    <li><a href="#">Home</a></li>\n    <li><a href="#">Services</a></li>\n    <li><a href="#">Contact</a></li>\n  </ul>\n</nav>\n\n<div style="padding:20px; font-family:sans-serif;">\n  <h2>Responsive Navbar</h2>\n  <p>Resize the window to see it adjust.</p>\n</div>`,
+                css: `body {\n  margin: 0;\n  font-family: Arial, sans-serif;\n}\n\n.navbar {\n  display: flex;\n  justify-content: space-between;\n  align-items: center;\n  background-color: #333;\n  padding: 15px 30px;\n}\n\n.logo {\n  color: white;\n  font-size: 24px;\n  font-weight: bold;\n}\n\n.nav-links {\n  list-style: none;\n  display: flex;\n  gap: 20px;\n  margin: 0;\n  padding: 0;\n}\n\n.nav-links a {\n  color: white;\n  text-decoration: none;\n  font-size: 16px;\n  transition: 0.3s;\n}\n\n.nav-links a:hover {\n  color: #00d2ff;\n}`,
+                js: `console.log('Navbar template loaded!');`
+            },
+
+            button: {
+                html: `<button class="neon-btn">HOVER ME</button>`,
+                css: `body {\n  display: flex;\n  justify-content: center;\n  align-items: center;\n  height: 100vh;\n  background-color: #111;\n  margin: 0;\n}\n\n.neon-btn {\n  padding: 15px 40px;\n  font-size: 18px;\n  color: #00d2ff;\n  background: transparent;\n  border: 2px solid #00d2ff;\n  border-radius: 5px;\n  cursor: pointer;\n  transition: all 0.3s ease;\n  position: relative;\n  overflow: hidden;\n  z-index: 1;\n  letter-spacing: 2px;\n  font-weight: bold;\n}\n\n.neon-btn::before {\n  content: '';\n  position: absolute;\n  left: 0;\n  top: 0;\n  width: 100%;\n  height: 100%;\n  background: #00d2ff;\n  z-index: -1;\n  transform: translateX(-100%);\n  transition: transform 0.3s ease;\n}\n\n.neon-btn:hover::before {\n  transform: translateX(0);\n}\n\n.neon-btn:hover {\n  color: #111;\n  box-shadow: 0 0 20px #00d2ff;\n}`,
+                js: `const btn = document.querySelector('.neon-btn');\nbtn.addEventListener('click', () => {\n  alert('Button Clicked!');\n});`
+            },
+
+            card: {
+                html: `<div class="card">\n  <img src="https://picsum.photos/150" alt="Profile">\n  <h3>John Doe</h3>\n  <p>Frontend Developer</p>\n  <button>Follow</button>\n</div>`,
+                css: `body {\n  display: flex;\n  justify-content: center;\n  align-items: center;\n  height: 100vh;\n  background: #e0e5ec;\n  margin: 0;\n  font-family: sans-serif;\n}\n\n.card {\n  background: white;\n  padding: 30px;\n  border-radius: 15px;\n  box-shadow: 0 10px 20px rgba(0,0,0,0.1);\n  text-align: center;\n  transition: transform 0.3s;\n}\n\n.card:hover {\n  transform: translateY(-10px);\n}\n\n.card img {\n  border-radius: 50%;\n  width: 120px;\n  height: 120px;\n  object-fit: cover;\n  margin-bottom: 15px;\n  border: 3px solid #007acc;\n}\n\n.card h3 {\n  margin: 0 0 5px 0;\n  color: #333;\n}\n\n.card p {\n  margin: 0 0 20px 0;\n  color: #777;\n}\n\n.card button {\n  background: #007acc;\n  color: white;\n  border: none;\n  padding: 10px 25px;\n  border-radius: 20px;\n  cursor: pointer;\n  transition: 0.2s;\n}\n\n.card button:hover {\n  background: #005999;\n}`,
+                js: `// Card ready`
+            }
+        };
+
+        // --- LOGIC ---
+        function updateOutput() {
+            const html = htmlInput.value;
+            const css = cssInput.value;
+            const js = jsInput.value;
+
+            const srcDoc = `
+                <!DOCTYPE html>
+                <html>
+                    <head>
+                        <style>${css}</style>
+                    </head>
+                    <body>
+                        ${html}
+                        <script>${js}<\/script>
+                    </body>
+                </html>
+            `;
+
+            outputFrame.srcdoc = srcDoc;
+
+            // Save to LocalStorage
+            localStorage.setItem('saved-html', html);
+            localStorage.setItem('saved-css', css);
+            localStorage.setItem('saved-js', js);
+        }
+
+        // Load a specific template by key
+        function loadTemplate(templateName) {
+            htmlInput.value = templates[templateName].html;
+            cssInput.value = templates[templateName].css;
+            jsInput.value = templates[templateName].js;
+            updateOutput();
+        }
+
+        let timeout;
+        function debounceUpdate() {
+            clearTimeout(timeout);
+            timeout = setTimeout(updateOutput, 250);
+        }
+
+        function loadSavedCode() {
+            htmlInput.value = localStorage.getItem('saved-html') || '';
+            cssInput.value = localStorage.getItem('saved-css') || '';
+            jsInput.value = localStorage.getItem('saved-js') || '';
+            updateOutput(); 
+        }
+
+        // Event Listeners
+        htmlInput.addEventListener('input', debounceUpdate);
+        cssInput.addEventListener('input', debounceUpdate);
+        jsInput.addEventListener('input', debounceUpdate);
+
+        // Initialize
+        loadSavedCode();
+    </script>
+
+</body>
+</html>
